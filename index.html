@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalória Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kalória">
+<meta name="theme-color" content="#0f0f0f">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --border: #2a2a2a;
+    --accent: #c8f03c;
+    --accent-dim: #a8cc28;
+    --text: #f0f0f0;
+    --muted: #666;
+    --danger: #ff4d4d;
+    --warn: #f5a623;
+    --protein: #4fc3f7;
+    --carb: #81c784;
+    --fat: #ffb74d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 20px 16px 60px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-top: 8px;
+  }
+  .header h1 {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(200,240,60,0.08);
+    border: 1px solid rgba(200,240,60,0.2);
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+
+  /* WEIGHT LOG */
+  .weight-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .weight-display {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .weight-display label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .weight-display .val {
+    font-family: 'DM Mono', monospace;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .weight-display .val span { font-size: 14px; color: var(--muted); }
+  .weight-input-wrap {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  input[type="number"], input[type="text"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    width: 100%;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input[type="number"]:focus, input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+  input[type="number"] { width: 90px; }
+
+  button {
+    background: var(--accent);
+    color: #0f0f0f;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 16px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  button:hover { background: var(--accent-dim); }
+  button.secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-weight: 500;
+  }
+  button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+  button.danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid rgba(255,77,77,0.3);
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  /* MAIN KCAL RING */
+  .kcal-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .kcal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .kcal-header h2 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .kcal-numbers {
+    text-align: right;
+  }
+  .kcal-eaten {
+    font-family: 'DM Mono', monospace;
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .kcal-eaten span { font-size: 13px; color: var(--muted); }
+  .kcal-target-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .kcal-target-line strong { color: var(--text); }
+
+  /* progress bar */
+  .progress-bar-wrap {
+    background: var(--border);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+  .progress-bar-fill.over { background: var(--danger); }
+  .progress-bar-fill.close { background: var(--warn); }
+
+  .kcal-remaining {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .kcal-remaining strong { color: var(--text); }
+
+  /* MACROS */
+  .macros-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .macro-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .macro-card label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .macro-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .macro-val.protein { color: var(--protein); }
+  .macro-val.carb { color: var(--carb); }
+  .macro-val.fat { color: var(--fat); }
+  .macro-bar-wrap {
+    background: var(--border);
+    border-radius: 3px;
+    height: 4px;
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .macro-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .macro-bar-fill.protein { background: var(--protein); }
+  .macro-bar-fill.carb { background: var(--carb); }
+  .macro-bar-fill.fat { background: var(--fat); }
+  .macro-target { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* TRAINING TOGGLE */
+  .training-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .training-section .label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .training-section .sublabel {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .training-types {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .train-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .train-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,240,60,0.07);
+  }
+
+  /* ADD FOOD */
+  .add-food-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .add-food-section h3 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .food-input-grid {
+    display: grid;
+    grid-template-columns: 1fr 70px 60px 60px 60px;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: end;
+  }
+  .food-input-grid label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .food-input-grid input[type="number"] {
+    width: 100%;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  .food-input-grid input[type="text"] {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+
+  /* QUICK ADD */
+  .quick-add-title {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    margin-top: 14px;
+  }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 400;
+    padding: 5px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,240,60,0.05);
+  }
+
+  /* LOG */
+  .log-section { margin-bottom: 16px; }
+  .log-section h3 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+  .log-item-name { font-size: 14px; font-weight: 500; }
+  .log-item-macros { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .log-item-kcal {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--accent);
+    text-align: right;
+  }
+  .log-item-kcal span { font-size: 10px; color: var(--muted); display: block; }
+  .empty-log {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 30px 0;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+
+  /* WEIGHT HISTORY */
+  .weight-chart {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .weight-chart h3 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  canvas { width: 100% !important; }
+
+  /* SETTINGS MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    padding: 24px 20px 36px;
+    width: 100%;
+    max-width: 480px;
+  }
+  .modal h2 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+  .modal label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+    margin-top: 14px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .modal-actions button { flex: 1; }
+
+  /* AI TIP */
+  .ai-tip {
+    background: rgba(200,240,60,0.06);
+    border: 1px solid rgba(200,240,60,0.18);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: none;
+  }
+  .ai-tip.show { display: block; }
+  .ai-tip .tip-label {
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .settings-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Kalória</h1>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <div class="date-badge" id="dateDisplay"></div>
+    <button class="settings-btn" onclick="openSettings()">⚙ Célok</button>
+  </div>
+</div>
+
+<!-- WEIGHT -->
+<div class="weight-row">
+  <div class="weight-display">
+    <label>Ma reggeli súly</label>
+    <div class="val" id="todayWeight">– <span>kg</span></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px;">
+    <div class="weight-input-wrap">
+      <input type="number" id="weightInput" placeholder="94.1" step="0.1" min="40" max="200">
+    </div>
+    <button onclick="logWeight()">Mentés</button>
+  </div>
+</div>
+
+<!-- TRAINING -->
+<div class="training-section" style="flex-direction:column;align-items:flex-start;">
+  <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+    <div>
+      <div class="label">Mai edzés</div>
+      <div class="sublabel" id="trainExtra">+0 kcal pótlás</div>
+    </div>
+  </div>
+  <div class="training-types" id="trainBtns">
+    <button class="train-btn" data-kcal="350" onclick="toggleTrain(this)">🥊 Boxing</button>
+    <button class="train-btn" data-kcal="400" onclick="toggleTrain(this)">🥋 Judo</button>
+    <button class="train-btn" data-kcal="420" onclick="toggleTrain(this)">🤜 Muay Thai</button>
+    <button class="train-btn" data-kcal="200" onclick="toggleTrain(this)">🚶 Séta</button>
+    <button class="train-btn" data-kcal="0" onclick="toggleTrain(this)">😴 Pihenő</button>
+  </div>
+</div>
+
+<!-- KCAL -->
+<div class="kcal-section">
+  <div class="kcal-header">
+    <h2>Napi kalória</h2>
+    <div class="kcal-numbers">
+      <div class="kcal-eaten" id="kcalEaten">0 <span>kcal</span></div>
+      <div class="kcal-target-line">Cél: <strong id="kcalTargetDisplay">2450</strong> kcal</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="kcalBar" style="width:0%"></div>
+  </div>
+  <div class="kcal-remaining">
+    <span>Elfogyasztva</span>
+    <span id="kcalRemainingText">Még <strong>2450 kcal</strong> van hátra</span>
+  </div>
+</div>
+
+<!-- MACROS -->
+<div class="macros-row">
+  <div class="macro-card">
+    <label>Fehérje</label>
+    <div class="macro-val protein" id="proteinVal">0g</div>
+    <div class="macro-bar-wrap"><div class="macro-bar-fill protein" id="proteinBar" style="width:0%"></div></div>
+    <div class="macro-target" id="proteinTarget">Cél: 188g</div>
+  </div>
+  <div class="macro-card">
+    <label>Szénhidrát</label>
+    <div class="macro-val carb" id="carbVal">0g</div>
+    <div class="macro-bar-wrap"><div class="macro-bar-fill carb" id="carbBar" style="width:0%"></div></div>
+    <div class="macro-target" id="carbTarget">Cél: 245g</div>
+  </div>
+  <div class="macro-card">
+    <label>Zsír</label>
+    <div class="macro-val fat" id="fatVal">0g</div>
+    <div class="macro-bar-wrap"><div class="macro-bar-fill fat" id="fatBar" style="width:0%"></div></div>
+    <div class="macro-target" id="fatTarget">Cél: 65g</div>
+  </div>
+</div>
+
+<!-- ADD FOOD -->
+<div class="add-food-section">
+  <h3>Étel hozzáadása</h3>
+  <div class="food-input-grid">
+    <div>
+      <label>Étel neve</label>
+      <input type="text" id="foodName" placeholder="pl. Csirkemell">
+    </div>
+    <div>
+      <label>kcal</label>
+      <input type="number" id="foodKcal" placeholder="200" min="0">
+    </div>
+    <div>
+      <label>Fehérje g</label>
+      <input type="number" id="foodProtein" placeholder="30" min="0">
+    </div>
+    <div>
+      <label>Szénhid. g</label>
+      <input type="number" id="foodCarb" placeholder="0" min="0">
+    </div>
+    <div>
+      <label>Zsír g</label>
+      <input type="number" id="foodFat" placeholder="5" min="0">
+    </div>
+  </div>
+  <button onclick="addFood()" style="width:100%;">+ Hozzáad</button>
+
+  <div class="quick-add-title">Gyors hozzáadás</div>
+  <div class="quick-chips" id="quickChips"></div>
+</div>
+
+<!-- AI TIP -->
+<div class="ai-tip" id="aiTip">
+  <div class="tip-label">💡 Tipp</div>
+  <div id="aiTipText"></div>
+</div>
+
+<!-- LOG -->
+<div class="log-section">
+  <h3>Mai napló</h3>
+  <div id="foodLog">
+    <div class="empty-log">Még nincs beírva semmi ma</div>
+  </div>
+</div>
+
+<!-- WEIGHT HISTORY -->
+<div class="weight-chart">
+  <h3>Súly trend</h3>
+  <canvas id="weightChart" height="120"></canvas>
+  <div id="weightEmpty" style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">Legalább 2 mérés kell a grafikonhoz</div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>Célok beállítása</h2>
+    <label>Testsúly (kg)</label>
+    <input type="number" id="setWeight" placeholder="94.1" step="0.1">
+    <label>Cél testsúly (kg)</label>
+    <input type="number" id="setTargetWeight" placeholder="91" step="0.1">
+    <label>Napi kalória cél (kcal)</label>
+    <input type="number" id="setKcal" placeholder="2450">
+    <label>Fehérje cél (g)</label>
+    <input type="number" id="setProtein" placeholder="188">
+    <label>Szénhidrát cél (g)</label>
+    <input type="number" id="setCarb" placeholder="245">
+    <label>Zsír cél (g)</label>
+    <input type="number" id="setFat" placeholder="65">
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeSettings()">Mégse</button>
+      <button onclick="saveSettings()">Mentés</button>
+    </div>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+      <button class="danger" onclick="resetDay()" style="width:100%;">🗑 Nap törlése</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const TODAY = new Date().toISOString().split('T')[0];
+
+function getState() {
+  return JSON.parse(localStorage.getItem('kal_state') || '{}');
+}
+function saveState(s) {
+  localStorage.setItem('kal_state', JSON.stringify(s));
+}
+
+function getGoals() {
+  return JSON.parse(localStorage.getItem('kal_goals') || JSON.stringify({
+    kcal: 2450, protein: 188, carb: 245, fat: 65,
+    targetWeight: 91
+  }));
+}
+function saveGoals(g) {
+  localStorage.setItem('kal_goals', JSON.stringify(g));
+}
+
+function getDayData(date) {
+  const s = getState();
+  return s[date] || { foods: [], weight: null, trainKcal: 0 };
+}
+function saveDayData(date, data) {
+  const s = getState();
+  s[date] = data;
+  saveState(s);
+}
+
+// Quick foods
+const QUICK_FOODS = [
+  { name: 'Csirkemell 150g', kcal: 165, protein: 35, carb: 0, fat: 4 },
+  { name: 'Tojás (1 db)', kcal: 78, protein: 6, carb: 0, fat: 5 },
+  { name: 'Fehér rizs 100g (főtt)', kcal: 130, protein: 3, carb: 28, fat: 0 },
+  { name: 'Túró 150g', kcal: 120, protein: 20, carb: 5, fat: 2 },
+  { name: 'Banán (1 db)', kcal: 90, protein: 1, carb: 23, fat: 0 },
+  { name: 'Kenyér (1 szelet)', kcal: 80, protein: 3, carb: 15, fat: 1 },
+  { name: 'Tej 2dl', kcal: 90, protein: 6, carb: 9, fat: 3 },
+  { name: 'Lazac 150g', kcal: 280, protein: 38, carb: 0, fat: 14 },
+  { name: 'Szójatej 2dl', kcal: 70, protein: 6, carb: 4, fat: 3 },
+  { name: 'Görög joghurt 150g', kcal: 100, protein: 15, carb: 6, fat: 1 },
+];
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' });
+
+function renderQuickChips() {
+  const wrap = document.getElementById('quickChips');
+  wrap.innerHTML = '';
+  QUICK_FOODS.forEach(f => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = f.name + ' · ' + f.kcal + ' kcal';
+    b.onclick = () => { addFoodDirect(f); };
+    wrap.appendChild(b);
+  });
+}
+
+// ─── WEIGHT ──────────────────────────────────────────────────────────────────
+function logWeight() {
+  const val = parseFloat(document.getElementById('weightInput').value);
+  if (isNaN(val) || val < 40 || val > 250) return;
+  const day = getDayData(TODAY);
+  day.weight = val;
+  saveDayData(TODAY, day);
+  document.getElementById('weightInput').value = '';
+  renderAll();
+}
+
+// ─── TRAINING ────────────────────────────────────────────────────────────────
+function toggleTrain(btn) {
+  const already = btn.classList.contains('active');
+  document.querySelectorAll('.train-btn').forEach(b => b.classList.remove('active'));
+  const day = getDayData(TODAY);
+  if (already) {
+    day.trainKcal = 0;
+  } else {
+    btn.classList.add('active');
+    day.trainKcal = parseInt(btn.dataset.kcal);
+  }
+  saveDayData(TODAY, day);
+  renderAll();
+}
+
+// ─── FOOD ────────────────────────────────────────────────────────────────────
+function addFood() {
+  const name = document.getElementById('foodName').value.trim();
+  const kcal = parseFloat(document.getElementById('foodKcal').value) || 0;
+  const protein = parseFloat(document.getElementById('foodProtein').value) || 0;
+  const carb = parseFloat(document.getElementById('foodCarb').value) || 0;
+  const fat = parseFloat(document.getElementById('foodFat').value) || 0;
+  if (!name || kcal <= 0) return;
+  addFoodDirect({ name, kcal, protein, carb, fat });
+  document.getElementById('foodName').value = '';
+  document.getElementById('foodKcal').value = '';
+  document.getElementById('foodProtein').value = '';
+  document.getElementById('foodCarb').value = '';
+  document.getElementById('foodFat').value = '';
+}
+
+function addFoodDirect(food) {
+  const day = getDayData(TODAY);
+  day.foods.push({ ...food, id: Date.now() });
+  saveDayData(TODAY, day);
+  renderAll();
+}
+
+function removeFood(id) {
+  const day = getDayData(TODAY);
+  day.foods = day.foods.filter(f => f.id !== id);
+  saveDayData(TODAY, day);
+  renderAll();
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderAll() {
+  const goals = getGoals();
+  const day = getDayData(TODAY);
+
+  // weight
+  const wEl = document.getElementById('todayWeight');
+  wEl.innerHTML = day.weight ? `${day.weight} <span>kg</span>` : `– <span>kg</span>`;
+
+  // training
+  const trainExtra = day.trainKcal || 0;
+  document.getElementById('trainExtra').textContent = `+${trainExtra} kcal pótlás`;
+  const effectiveKcal = goals.kcal + trainExtra;
+
+  // kcal
+  const totalKcal = day.foods.reduce((s, f) => s + (f.kcal || 0), 0);
+  const totalProtein = day.foods.reduce((s, f) => s + (f.protein || 0), 0);
+  const totalCarb = day.foods.reduce((s, f) => s + (f.carb || 0), 0);
+  const totalFat = day.foods.reduce((s, f) => s + (f.fat || 0), 0);
+
+  document.getElementById('kcalEaten').innerHTML = `${totalKcal} <span>kcal</span>`;
+  document.getElementById('kcalTargetDisplay').textContent = effectiveKcal;
+
+  const pct = Math.min((totalKcal / effectiveKcal) * 100, 100);
+  const bar = document.getElementById('kcalBar');
+  bar.style.width = pct + '%';
+  bar.className = 'progress-bar-fill' + (pct >= 100 ? ' over' : pct >= 85 ? ' close' : '');
+
+  const rem = effectiveKcal - totalKcal;
+  const remEl = document.getElementById('kcalRemainingText');
+  if (rem <= 0) {
+    remEl.innerHTML = `<strong style="color:var(--danger)">Elérted a célt! 🎯</strong>`;
+  } else {
+    remEl.innerHTML = `Még <strong>${rem} kcal</strong> van hátra`;
+  }
+
+  // macros
+  document.getElementById('proteinVal').textContent = Math.round(totalProtein) + 'g';
+  document.getElementById('carbVal').textContent = Math.round(totalCarb) + 'g';
+  document.getElementById('fatVal').textContent = Math.round(totalFat) + 'g';
+  document.getElementById('proteinTarget').textContent = 'Cél: ' + goals.protein + 'g';
+  document.getElementById('carbTarget').textContent = 'Cél: ' + goals.carb + 'g';
+  document.getElementById('fatTarget').textContent = 'Cél: ' + goals.fat + 'g';
+  document.getElementById('proteinBar').style.width = Math.min((totalProtein / goals.protein) * 100, 100) + '%';
+  document.getElementById('carbBar').style.width = Math.min((totalCarb / goals.carb) * 100, 100) + '%';
+  document.getElementById('fatBar').style.width = Math.min((totalFat / goals.fat) * 100, 100) + '%';
+
+  // food log
+  const logEl = document.getElementById('foodLog');
+  if (day.foods.length === 0) {
+    logEl.innerHTML = '<div class="empty-log">Még nincs beírva semmi ma</div>';
+  } else {
+    logEl.innerHTML = day.foods.map(f => `
+      <div class="log-item">
+        <div>
+          <div class="log-item-name">${f.name}</div>
+          <div class="log-item-macros">P: ${f.protein}g · CH: ${f.carb}g · Zs: ${f.fat}g</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="log-item-kcal">${f.kcal}<span>kcal</span></div>
+          <button class="danger" onclick="removeFood(${f.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // weight chart
+  renderWeightChart();
+
+  // AI tip
+  renderTip(totalKcal, totalProtein, effectiveKcal, goals, day);
+}
+
+// ─── WEIGHT CHART ────────────────────────────────────────────────────────────
+function renderWeightChart() {
+  const s = getState();
+  const entries = Object.entries(s)
+    .filter(([, d]) => d.weight)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-14);
+
+  const emptyEl = document.getElementById('weightEmpty');
+  const canvas = document.getElementById('weightChart');
+
+  if (entries.length < 2) {
+    emptyEl.style.display = 'block';
+    canvas.style.display = 'none';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  canvas.style.display = 'block';
+
+  const labels = entries.map(([d]) => d.slice(5));
+  const vals = entries.map(([, d]) => d.weight);
+
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.parentElement.clientWidth - 32;
+  const H = 120;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const pad = { top: 12, right: 10, bottom: 24, left: 36 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+
+  const minV = Math.min(...vals) - 0.5;
+  const maxV = Math.max(...vals) + 0.5;
+
+  function xp(i) { return pad.left + (i / (vals.length - 1)) * cw; }
+  function yp(v) { return pad.top + ch - ((v - minV) / (maxV - minV)) * ch; }
+
+  // grid
+  ctx.strokeStyle = '#2a2a2a';
+  ctx.lineWidth = 1;
+  [0, 0.5, 1].forEach(t => {
+    const y = pad.top + ch * (1 - t);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + cw, y); ctx.stroke();
+    const v = minV + t * (maxV - minV);
+    ctx.fillStyle = '#555';
+    ctx.font = '10px DM Mono, monospace';
+    ctx.fillText(v.toFixed(1), 0, y + 4);
+  });
+
+  // area
+  const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
+  grad.addColorStop(0, 'rgba(200,240,60,0.18)');
+  grad.addColorStop(1, 'rgba(200,240,60,0)');
+  ctx.beginPath();
+  ctx.moveTo(xp(0), yp(vals[0]));
+  vals.forEach((v, i) => { if (i > 0) ctx.lineTo(xp(i), yp(v)); });
+  ctx.lineTo(xp(vals.length - 1), pad.top + ch);
+  ctx.lineTo(xp(0), pad.top + ch);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // line
+  ctx.strokeStyle = '#c8f03c';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  vals.forEach((v, i) => i === 0 ? ctx.moveTo(xp(i), yp(v)) : ctx.lineTo(xp(i), yp(v)));
+  ctx.stroke();
+
+  // dots & labels
+  vals.forEach((v, i) => {
+    ctx.beginPath();
+    ctx.arc(xp(i), yp(v), 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#c8f03c';
+    ctx.fill();
+
+    if (i === 0 || i === vals.length - 1 || vals.length <= 5) {
+      ctx.fillStyle = '#888';
+      ctx.font = '9px DM Mono, monospace';
+      ctx.fillText(labels[i], xp(i) - 10, H - 4);
+    }
+  });
+}
+
+// ─── AI TIP ──────────────────────────────────────────────────────────────────
+function renderTip(eaten, protein, target, goals, day) {
+  const tipEl = document.getElementById('aiTip');
+  const tipText = document.getElementById('aiTipText');
+  const hour = new Date().getHours();
+  const tips = [];
+
+  if (eaten === 0 && hour > 10) {
+    tips.push('Még semmit sem ettél ma — ne hagyd el a reggelit, különösen ha délután edzed van.');
+  }
+  if (protein < goals.protein * 0.5 && hour > 14) {
+    tips.push(`Fehérjéből csak ${Math.round(protein)}g van meg, a célod ${goals.protein}g. Még ma adj hozzá egy fehérjeforrást.`);
+  }
+  if (eaten > target * 1.05) {
+    tips.push(`Ma kicsit túlmentél (${Math.round(eaten)} / ${target} kcal). Holnap kompenzálhatsz, nem nagy ügy.`);
+  }
+  if (day.trainKcal > 0 && eaten < target * 0.6 && hour > 17) {
+    tips.push(`Edzés napján különösen fontos az utántöltés. Enned kell még kb. ${target - eaten} kcal-t.`);
+  }
+  if (protein >= goals.protein * 0.9) {
+    tips.push(`Fehérje cél teljesítve 💪 — ez a recomp legfontosabb paramétere.`);
+  }
+
+  if (tips.length > 0) {
+    tipText.textContent = tips[0];
+    tipEl.classList.add('show');
+  } else {
+    tipEl.classList.remove('show');
+  }
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────────────────────
+function openSettings() {
+  const g = getGoals();
+  const day = getDayData(TODAY);
+  document.getElementById('setWeight').value = day.weight || '';
+  document.getElementById('setTargetWeight').value = g.targetWeight || 91;
+  document.getElementById('setKcal').value = g.kcal;
+  document.getElementById('setProtein').value = g.protein;
+  document.getElementById('setCarb').value = g.carb;
+  document.getElementById('setFat').value = g.fat;
+  document.getElementById('settingsModal').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+function saveSettings() {
+  saveGoals({
+    kcal: parseInt(document.getElementById('setKcal').value) || 2450,
+    protein: parseInt(document.getElementById('setProtein').value) || 188,
+    carb: parseInt(document.getElementById('setCarb').value) || 245,
+    fat: parseInt(document.getElementById('setFat').value) || 65,
+    targetWeight: parseFloat(document.getElementById('setTargetWeight').value) || 91,
+  });
+  closeSettings();
+  renderAll();
+}
+function resetDay() {
+  if (!confirm('Törlöd a mai napot?')) return;
+  const s = getState();
+  delete s[TODAY];
+  saveState(s);
+  closeSettings();
+  renderAll();
+}
+
+// click outside modal to close
+document.getElementById('settingsModal').addEventListener('click', function(e) {
+  if (e.target === this) closeSettings();
+});
+
+// ─── BOOT ────────────────────────────────────────────────────────────────────
+renderQuickChips();
+renderAll();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+</script>
+</body>
+</html>
